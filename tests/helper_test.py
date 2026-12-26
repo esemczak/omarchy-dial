@@ -137,7 +137,7 @@ class CommandTest(unittest.TestCase):
         self.assertEqual(dial.parse(b'{"cmd":"scroll","n":9999}'), ("scroll", 400))
         self.assertEqual(dial.parse(b'{"cmd":"key","name":"undo"}'), ("key", "undo"))
         self.assertEqual(dial.parse(b'{"cmd":"steps","n":360}'), ("steps", 360))
-        self.assertEqual(dial.settings_report(360, False), bytes([1, 0x68, 0x01, 0, 2, 0, 0, 0]))
+        self.assertEqual(dial.settings_report(360, False), bytes([1, 0x68, 0x01, 0, 0, 0, 0, 0]))
         self.assertEqual(dial.settings_report(12, True), bytes([1, 12, 0, 0, 3, 0, 0, 0]))
         self.assertEqual(dial.parse(b'{"cmd":"select-start"}'), ("select-start", None))
 

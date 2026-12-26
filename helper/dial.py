@@ -44,8 +44,11 @@ def hid_feature(number, size):
 
 
 def settings_report(steps, ticks):
-    """Steps per turn, and whether the Dial clicks on each (3) or not (2)."""
-    return bytes([1, steps & 0xFF, steps >> 8, 0, 3 if ticks else 2, 0, 0, 0])
+    """Steps per turn, and the effect played on each: 3 is a click, 0 is none.
+
+    Not 2, which plays the "stop" effect on every step instead of nothing.
+    """
+    return bytes([1, steps & 0xFF, steps >> 8, 0, 3 if ticks else 0, 0, 0, 0])
 
 
 class Gestures:
