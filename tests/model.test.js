@@ -3,7 +3,7 @@ const run = (s, ...evs) => evs.reduce((r, e) => { const n = M.reduce(r.state, e)
 const turn = d => ({ ev: "turn", d }), click = { ev: "click" }, double = { ev: "double" }
 const on = tool => ({ ...M.initial(tool), connected: true })
 const send = (cmd, n) => ({ do: "send", msg: n === undefined ? { cmd } : { cmd, n } })
-const acts = r => r.effects.filter(e => !(e.do === "send" && ["steps", "instant"].includes(e.msg.cmd)))
+const acts = r => r.effects.filter(e => !(e.do === "send" && ["steps", "ticks", "instant"].includes(e.msg.cmd)))
 
 test("order and first run", () => {
   assert.deepEqual(M.TOOLS, ["scroll", "select", "zoom", "volume", "brightness", "undo", "windows", "media"])
@@ -59,10 +59,13 @@ test("locked: only volume, brightness and media", () => {
   const r = run(on("select"), click, lock); assert.ok(!r.state.selecting); assert.deepEqual(acts(r).at(-1), send("select-cancel"))
   assert.equal(acts(run(on("scroll"), lock, { ev: "locked", on: false }, turn(1))).length, 1)
 })
-test("notch size follows the tool and the wheel", () => {
-  const steps = r => r.effects.filter(e => e.do === "send" && e.msg.cmd === "steps").map(e => e.msg.n)
-  assert.deepEqual(steps(run(M.initial("scroll"), { ev: "ready" })), [36]); assert.deepEqual(steps(run(M.initial("windows"), { ev: "ready" })), [12])
-  assert.deepEqual(steps(run(on("scroll"), double, { ev: "timeout" })), [12, 36]); assert.deepEqual(steps(run(on("scroll"), turn(1))), [])
+test("feel follows the tool and the wheel", () => {
+  const feel = r => r.effects.filter(e => e.do === "send" && ["ticks", "steps"].includes(e.msg.cmd)).map(e => e.msg.n)
+  const ready = tool => feel(run(M.initial(tool), { ev: "ready" }))
+  for (const t of ["scroll", "select"]) assert.deepEqual(ready(t), [0, 360], t)
+  for (const t of ["zoom", "volume", "brightness"]) assert.deepEqual(ready(t), [0, 36], t)
+  for (const t of ["undo", "windows", "media"]) assert.deepEqual(ready(t), [1, 12], t)
+  assert.deepEqual(feel(run(on("scroll"), double, { ev: "timeout" })), [1, 12, 0, 360]); assert.deepEqual(feel(run(on("scroll"), turn(1))), [])
 })
 test("reduce does not modify its input", () => { const s = Object.freeze(on("scroll")); M.reduce(s, double); assert.equal(s.open, false) })
 test("hold does nothing in any state", () => {

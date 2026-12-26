@@ -2,8 +2,11 @@
 // so tests can run it under node.
 
 var TOOLS = ["scroll", "select", "zoom", "volume", "brightness", "undo", "windows", "media"]
+// Steps per turn. Only coarse steps, where each one does one thing, can be felt.
+var SMOOTH_STEPS = 360
 var FINE_STEPS = 36
 var COARSE_STEPS = 12
+var SMOOTH_TOOLS = ["scroll", "select"]
 var COARSE_TOOLS = ["undo", "windows", "media"]
 var LOCKED_TOOLS = ["volume", "brightness", "media"]
 var LEVEL_STEP = 2
@@ -15,7 +18,13 @@ function initial(tool) {
 }
 
 function stepsFor(state) {
-  return state.open || COARSE_TOOLS.indexOf(state.tool) >= 0 ? COARSE_STEPS : FINE_STEPS
+  if (state.open || COARSE_TOOLS.indexOf(state.tool) >= 0) return COARSE_STEPS
+  return SMOOTH_TOOLS.indexOf(state.tool) >= 0 ? SMOOTH_STEPS : FINE_STEPS
+}
+
+function feel(state) {
+  var steps = stepsFor(state)
+  return [send("ticks", steps === COARSE_STEPS ? 1 : 0), send("steps", steps)]
 }
 
 function send(cmd, n) {
@@ -56,7 +65,7 @@ function reduce(before, event) {
   switch (event.ev) {
   case "ready":
     s.connected = true
-    effects.push(send("steps", stepsFor(s)), send("instant", 0))
+    effects = feel(s).concat([send("instant", 0)])
     return { state: s, effects: effects }
   case "gone":
     s.connected = s.open = s.selecting = false
@@ -111,7 +120,7 @@ function reduce(before, event) {
 
   // A click in the wheel can only choose, so it need not wait for a second.
   if (s.open !== before.open) effects.push(send("instant", s.open ? 1 : 0))
-  if (stepsFor(s) !== stepsFor(before)) effects.push(send("steps", stepsFor(s)))
+  if (stepsFor(s) !== stepsFor(before)) effects = effects.concat(feel(s))
   return { state: s, effects: effects }
 }
 

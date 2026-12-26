@@ -16,7 +16,7 @@
 - Double-click gap 300 ms with a buzz, holds of 1 s or more do nothing, wheel timeout 5 s, held-button timeout 120 s.
 - Tool order: scroll, select, zoom, volume, brightness, undo, windows, media. First run: scroll.
 - Never take keyboard focus or block clicks. Never send Ctrl+Z to a terminal. Never log selected text.
-- Dial-controlled notches set the coarseness: 36 steps/turn for scroll, select, zoom, volume, brightness; 12 for undo, windows, media and the open wheel.
+- Steps per turn: 360 for scroll and select, 36 for zoom, volume and brightness, all without ticks; 12 with ticks for undo, windows, media and the open wheel.
 
 ## Review Focus
 
@@ -30,7 +30,7 @@
 
 Helper to service: `{"ev":"ready"}`, `{"ev":"gone"}`, `{"ev":"denied","what":"dial"|"uinput"}`, `{"ev":"turn","d":int}`, `{"ev":"click"}`, `{"ev":"double"}`, `{"ev":"copied","lines":int}`, `{"ev":"empty"}`, `{"ev":"released"}`.
 
-Service to helper: `{"cmd":"steps","n":int}`, `{"cmd":"instant","n":0|1}`, `{"cmd":"scroll","n":int}`, `{"cmd":"zoom","n":int}`, `{"cmd":"key","name":"undo"|"redo"|"zoom-reset"}`, `{"cmd":"select-start"}`, `{"cmd":"select-scroll","n":int}`, `{"cmd":"select-finish"}`, `{"cmd":"select-cancel"}`.
+Service to helper: `{"cmd":"steps","n":int}`, `{"cmd":"ticks","n":0|1}` (before `steps`), `{"cmd":"instant","n":0|1}`, `{"cmd":"scroll","n":int}`, `{"cmd":"zoom","n":int}`, `{"cmd":"key","name":"undo"|"redo"|"zoom-reset"}`, `{"cmd":"select-start"}`, `{"cmd":"select-scroll","n":int}`, `{"cmd":"select-finish"}`, `{"cmd":"select-cancel"}`.
 
 Positive `d`/`n` is clockwise, which scrolls down and zooms in.
 

@@ -66,8 +66,17 @@ class OutputTest(unittest.TestCase):
         self.w = []; self.o = dial.Output(lambda *e: self.w.append(e))
 
     def test_clockwise_scrolls_down(self):
-        self.o.scroll(2)
-        self.assertEqual(self.w, [((REL, WHEEL, -2), (REL, WHEEL_HI, -240))])
+        self.o.scroll(240)
+        self.assertEqual(self.w, [((REL, WHEEL_HI, -240), (REL, WHEEL, -2))])
+
+    def test_fine_scroll_sends_a_whole_notch_only_when_one_adds_up(self):
+        for _ in range(10): self.o.scroll(12)
+        self.assertEqual(self.w[:9], [((REL, WHEEL_HI, -12),)] * 9)
+        self.assertEqual(self.w[9], ((REL, WHEEL_HI, -12), (REL, WHEEL, -1)))
+
+    def test_changing_direction_starts_a_new_notch(self):
+        self.o.scroll(108); self.o.scroll(-12); self.o.scroll(108); self.o.scroll(12)
+        self.assertEqual([e for g in self.w for e in g if e[1] == WHEEL], [(REL, WHEEL, -1)])
 
     def test_zoom_wraps_wheel_in_ctrl_and_clockwise_zooms_in(self):
         self.o.zoom(1)
@@ -106,10 +115,15 @@ class SelectionTest(unittest.TestCase):
         return dial.Selection(self.out, self.clip, self.ev.append)
 
     def test_scroll_is_followed_by_a_nudge_there_and_back(self):
-        s = self.make(); s.start(0); self.w.clear(); s.scroll(1, 1)
-        self.assertEqual(self.w[0], ((REL, WHEEL, -1), (REL, WHEEL_HI, -120)))
+        s = self.make(); s.start(0); self.w.clear(); s.scroll(120, 1)
+        self.assertEqual(self.w[0], ((REL, WHEEL_HI, -120), (REL, WHEEL, -1)))
         self.assertEqual([e[0][:2] for e in self.w[1:]], [(REL, REL_X)] * 2)
         self.assertEqual(sum(e[0][2] for e in self.w[1:]), 0)
+
+    def test_fine_scroll_nudges_every_third_of_a_notch(self):
+        s = self.make(); s.start(0); self.w.clear()
+        for _ in range(8): s.scroll(12, 1)
+        self.assertEqual(sum(1 for g in self.w if g[0][1] == REL_X), 4)
 
     def test_finish_nudges_then_releases_then_copies(self):
         s = self.make(); s.start(0); self.assertEqual(self.clip.cleared, 1); self.w.clear(); s.finish()
@@ -142,8 +156,11 @@ class CommandTest(unittest.TestCase):
     def test_bad_lines_are_ignored_and_amounts_bounded(self):
         for line in (b"nope", b"[]", b'{"cmd":"scroll"}', b'{"cmd":"scroll","n":"x"}', b'{"cmd":"scroll","n":true}', b'{"cmd":"what"}'):
             self.assertIsNone(dial.parse(line), line)
-        self.assertEqual(dial.parse(b'{"cmd":"scroll","n":9999}'), ("scroll", 50))
+        self.assertEqual(dial.parse(b'{"cmd":"scroll","n":9999}'), ("scroll", 400))
         self.assertEqual(dial.parse(b'{"cmd":"key","name":"undo"}'), ("key", "undo"))
+        self.assertEqual(dial.parse(b'{"cmd":"steps","n":360}'), ("steps", 360))
+        self.assertEqual(dial.settings_report(360, False), bytes([1, 0x68, 0x01, 0, 2, 0, 0, 0]))
+        self.assertEqual(dial.settings_report(12, True), bytes([1, 12, 0, 0, 3, 0, 0, 0]))
         self.assertEqual(dial.parse(b'{"cmd":"select-start"}'), ("select-start", None))
 
 

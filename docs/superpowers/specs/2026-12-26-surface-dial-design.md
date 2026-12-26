@@ -137,6 +137,11 @@ look is settled with the owner by mockup or screenshot during the build.
 | Windows | focus the window to the left / right (decided) | maximise, click again to restore (decided) |
 | Media | previous / next track | play/pause (decided) |
 
+Feel (owner's request): Scroll is smooth and precise, with no ticks. Calls:
+Scroll and Select read 360 steps per turn and send fine scrolling. Zoom, Volume
+and Brightness have no ticks either. Undo/Redo, Windows, Media and the open
+wheel tick at 12 per turn, because there each step does one thing.
+
 Calls:
 
 - Undo/Redo sends Ctrl+Z and Ctrl+Shift+Z. **It must send nothing when the

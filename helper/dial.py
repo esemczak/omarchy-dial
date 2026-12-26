@@ -26,9 +26,11 @@ HOLD_SECONDS = 1.0
 DOUBLE_SECONDS = 0.3  # from letting go to pressing again
 SELECT_TIMEOUT = 120
 NUDGE = 60  # far enough to enter another character cell at reduced pointer speed
-MAX_STEP = 50
+MAX_STEP = 400
+NOTCH = 120  # one wheel notch in the kernel's fine scroll units
+NOTCHES_PER_TURN = 36
 COMBOS = {"undo": (CTRL, Z), "redo": (CTRL, SHIFT, Z), "zoom-reset": (CTRL, ZERO)}
-NUMBER_COMMANDS = ("steps", "instant", "scroll", "zoom", "select-scroll")
+NUMBER_COMMANDS = ("steps", "ticks", "instant", "scroll", "zoom", "select-scroll")
 PLAIN_COMMANDS = ("select-start", "select-finish", "select-cancel")
 
 EVIOCGRAB = 0x40044590
@@ -38,6 +40,11 @@ UI_DEV_SETUP, UI_DEV_CREATE, UI_DEV_DESTROY = 0x405C5503, 0x5501, 0x5502
 
 def hid_feature(number, size):
     return (3 << 30) | (size << 16) | (ord("H") << 8) | number
+
+
+def settings_report(steps, ticks):
+    """Steps per turn, and whether the Dial clicks on each (3) or not (2)."""
+    return bytes([1, steps & 0xFF, steps >> 8, 0, 3 if ticks else 2, 0, 0, 0])
 
 
 class Gestures:
@@ -111,6 +118,7 @@ class Output:
     def __init__(self, write):
         self.write = write
         self.held = []
+        self.partial = 0
 
     def _set(self, code, down):
         # Record before pressing and forget only after releasing, so a failure
@@ -122,10 +130,19 @@ class Output:
             self.held.remove(code)
 
     def _wheel(self, notches):
-        self.write((REL, WHEEL, notches), (REL, WHEEL_HI, notches * 120))
+        self.write((REL, WHEEL, notches), (REL, WHEEL_HI, notches * NOTCH))
 
-    def scroll(self, n):
-        self._wheel(-n)
+    def scroll(self, units):
+        """Scrolls down by fine units; whole notches follow for older apps."""
+        if self.partial * units < 0:
+            self.partial = 0
+        self.partial += units
+        notches = int(self.partial / NOTCH)
+        self.partial -= notches * NOTCH
+        events = [(REL, WHEEL_HI, -units)]
+        if notches:
+            events.append((REL, WHEEL, -notches))
+        self.write(*events)
 
     def zoom(self, n):
         self._set(CTRL, True)
@@ -190,21 +207,25 @@ class Selection:
         self.out, self.clip, self.emit = out, clip, emit
         self.active = False
         self.last_input = 0
+        self.since_nudge = 0
 
     def start(self, now):
         if self.active:
             return
         # Clearing first means old text can never be mistaken for a new selection.
         self.clip.clear()
-        self.active, self.last_input = True, now
+        self.active, self.last_input, self.since_nudge = True, now, 0
         self.out.button(True)
 
-    def scroll(self, n, now):
+    def scroll(self, units, now):
         if not self.active:
             return
         self.last_input = now
-        self.out.scroll(n)
-        self.out.nudge()
+        self.out.scroll(units)
+        self.since_nudge += abs(units)
+        if self.since_nudge >= NOTCH // 3:
+            self.since_nudge = 0
+            self.out.nudge()
 
     def _release(self):
         self.active = False
@@ -294,7 +315,8 @@ class Dial:
     def __init__(self):
         self.fd = self.hid = None
         self.original = None
-        self.steps = 36
+        self.steps = NOTCHES_PER_TURN
+        self.ticks = True
 
     def open(self):
         """True when opened, False when absent. Raises PermissionError."""
@@ -326,7 +348,7 @@ class Dial:
         if self.hid is None:
             return
         try:
-            fcntl.ioctl(self.hid, hid_feature(6, 8), bytearray([1, self.steps, 0, 0, 3, 0, 0, 0]))
+            fcntl.ioctl(self.hid, hid_feature(6, 8), bytearray(settings_report(self.steps, self.ticks)))
         except OSError:
             pass
 
@@ -381,23 +403,32 @@ def main():
     denied = False
     pending = b""
 
+    def unit():
+        return max(1, NOTCH * NOTCHES_PER_TURN // dial.steps)
+
     def run(cmd, arg):
         now = time.monotonic()
         if cmd == "steps":
             dial.steps = max(1, arg)
             dial.apply_steps()
+        elif cmd == "ticks":  # applied with the steps that follow
+            dial.ticks = arg == 1
         elif cmd == "instant":
             gestures.instant = arg == 1
         elif cmd == "select-start":
             selection.start(now)
         elif cmd == "select-scroll":
-            selection.scroll(arg, now)
+            selection.scroll(arg * unit(), now)
         elif cmd == "select-finish":
             selection.finish()
         elif cmd == "select-cancel":
             selection.cancel()
-        else:
-            {"scroll": out.scroll, "zoom": out.zoom, "key": out.key}[cmd](arg)
+        elif cmd == "scroll":
+            out.scroll(arg * unit())
+        elif cmd == "zoom":
+            out.zoom(arg)
+        elif cmd == "key":
+            out.key(arg)
 
     try:
         while True:
