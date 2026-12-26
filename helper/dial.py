@@ -20,7 +20,9 @@ LEFT, BTN_0 = 0x110, 0x100
 CTRL, SHIFT, Z, ZERO = 29, 42, 44, 11
 EVENT = struct.Struct("llHHi")
 
-HOLD_SECONDS = 0.5
+# The Dial does not report how far it is pressed. Measured by hand, light
+# presses last about 0.15 s and full ones 0.7 s, so time tells them apart.
+HOLD_SECONDS = 0.3
 SELECT_TIMEOUT = 120
 NUDGE = 60  # far enough to enter another character cell at reduced pointer speed
 MAX_STEP = 50
@@ -290,6 +292,14 @@ class Dial:
         except OSError:
             pass
 
+    def buzz(self):
+        if self.hid is None:
+            return
+        try:
+            os.write(self.hid, bytes([1, 0, 3, 0, 0]))
+        except OSError:
+            pass
+
     def restore(self):
         if self.hid is not None and self.original:
             try:
@@ -322,8 +332,14 @@ def main():
 
     out = Output(write)
     selection = Selection(out, Clipboard(), emit)
-    gestures = Gestures(emit)
     dial = Dial()
+
+    def gesture(message):
+        emit(message)
+        if message["ev"] == "hold":
+            dial.buzz()
+
+    gestures = Gestures(gesture)
     denied = False
     pending = b""
 
@@ -363,7 +379,7 @@ def main():
 
             waiting = gestures.pressed_at is not None
             sources = [0] + ([dial.fd] if dial.fd is not None else [])
-            ready = select.select(sources, [], [], 0.05 if waiting else 0.5)[0]
+            ready = select.select(sources, [], [], 0.02 if waiting else 0.5)[0]
             now = time.monotonic()
 
             if 0 in ready:

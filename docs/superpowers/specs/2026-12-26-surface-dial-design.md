@@ -92,7 +92,12 @@ It has failed, even if it works, if it:
 | Wheel open | move the highlight, one haptic tick per tool | choose and close | close, no change |
 | Selecting | scroll and grow or shrink the selection | finish and copy | cancel |
 
-Calls: a hold is about 500 ms, and it takes effect while still held. The
+The Dial has two steps that can be felt, but reports only one button and no
+depth. In a recording of the owner's presses, light ones lasted 0.15-0.17 s and
+full ones 0.67-0.78 s. So a press counts as a hold (a full press) after 300 ms,
+and the Dial buzzes at that moment.
+
+Calls: a hold takes effect while still held. The
 release after a hold does nothing. Turning during a press cancels neither. The
 wheel closes with no change after 5 seconds without input. It opens with the
 current tool highlighted. The last tool is remembered across restarts; the

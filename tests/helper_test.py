@@ -16,12 +16,12 @@ class GestureTest(unittest.TestCase):
         self.ev = []; self.g = dial.Gestures(self.ev.append)
 
     def test_short_press_is_one_click(self):
-        self.g.press(0); self.g.tick(0.3); self.g.release(0.3)
+        self.g.press(0); self.g.tick(0.23); self.g.release(0.23)
         self.assertEqual(self.ev, [{"ev": "click"}])
 
     def test_hold_fires_while_held_and_release_is_silent(self):
-        self.g.press(0); self.g.tick(0.49); self.assertEqual(self.ev, [])
-        self.g.tick(0.5); self.assertEqual(self.ev, [{"ev": "hold"}])
+        self.g.press(0); self.g.tick(0.29); self.assertEqual(self.ev, [])
+        self.g.tick(0.3); self.assertEqual(self.ev, [{"ev": "hold"}])
         self.g.tick(1); self.g.release(1.2)
         self.assertEqual(self.ev, [{"ev": "hold"}])
 

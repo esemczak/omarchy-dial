@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Plugin id `esemczak.dial`; helper runs as `/usr/bin/python3 -I`; no third-party packages, no versioned paths.
-- Hold 500 ms, wheel timeout 5 s, held-button timeout 120 s.
+- Hold 300 ms with a buzz, wheel timeout 5 s, held-button timeout 120 s.
 - Tool order: scroll, select, zoom, volume, brightness, undo, windows, media. First run: scroll.
 - Never take keyboard focus or block clicks. Never send Ctrl+Z to a terminal. Never log selected text.
 - Dial-controlled notches set the coarseness: 36 steps/turn for scroll, select, zoom, volume, brightness; 12 for undo, windows, media and the open wheel.
