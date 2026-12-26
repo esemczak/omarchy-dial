@@ -86,19 +86,20 @@ It has failed, even if it works, if it:
 
 ### Controls (decided)
 
-| State | Turn | Click | Hold |
+| State | Turn | Click | Double-click |
 |---|---|---|---|
 | Wheel closed | use the current tool | the tool's click action | open the wheel |
-| Wheel open | move the highlight, one haptic tick per tool | choose and close | close, no change |
-| Selecting | scroll and grow or shrink the selection | finish and copy | cancel |
+| Wheel open | move the highlight, one haptic tick per tool | choose and close | same as click |
+| Selecting | scroll and grow or shrink the selection | finish and copy | cancel (call) |
 
-The Dial has two steps that can be felt, but reports only one button and no
-depth. In a recording of the owner's presses, light ones lasted 0.15-0.17 s and
-full ones 0.67-0.78 s. So a press counts as a hold (a full press) after 300 ms,
-and the Dial buzzes at that moment.
+Holding does nothing for now (decided). The Dial has two steps that can be felt,
+but in three recordings it reported one button and nothing that separates them,
+so a light hold and a full press cannot be told apart.
 
-Calls: a hold takes effect while still held. The
-release after a hold does nothing. Turning during a press cancels neither. The
+Calls: two clicks are a double-click when the second starts within 300 ms of the
+first ending. A press of 1 second or longer is a hold. The Dial buzzes when a
+double-click registers. Single clicks therefore act 300 ms late, except in the
+open wheel. The
 wheel closes with no change after 5 seconds without input. It opens with the
 current tool highlighted. The last tool is remembered across restarts; the
 first-run tool is Scroll.
@@ -160,7 +161,7 @@ Calls:
 3. Move the pointer to the end and click: the selection finishes and its text
    goes to the normal clipboard, with a brief confirmation.
 
-Holding cancels: the selection ends and the clipboard is untouched.
+Double-clicking cancels: the selection ends and the clipboard is untouched.
 
 How: a virtual pointer holds the left button while wheel steps are sent. In
 foot, scrolling keeps a selection but extends it only when the pointer enters a

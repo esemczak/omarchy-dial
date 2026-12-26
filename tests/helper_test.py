@@ -15,26 +15,49 @@ class GestureTest(unittest.TestCase):
     def setUp(self):
         self.ev = []; self.g = dial.Gestures(self.ev.append)
 
-    def test_short_press_is_one_click(self):
-        self.g.press(0); self.g.tick(0.23); self.g.release(0.23)
-        self.assertEqual(self.ev, [{"ev": "click"}])
+    def click(self, at, length=0.15):
+        self.g.press(at); self.g.release(at + length)
 
-    def test_hold_fires_while_held_and_release_is_silent(self):
-        self.g.press(0); self.g.tick(0.29); self.assertEqual(self.ev, [])
-        self.g.tick(0.3); self.assertEqual(self.ev, [{"ev": "hold"}])
-        self.g.tick(1); self.g.release(1.2)
-        self.assertEqual(self.ev, [{"ev": "hold"}])
+    def test_single_click_waits_for_a_possible_second(self):
+        self.click(0); self.g.tick(0.44); self.assertEqual(self.ev, [])
+        self.g.tick(0.45); self.g.tick(1); self.assertEqual(self.ev, [{"ev": "click"}])
 
-    def test_late_tick_still_counts_as_hold(self):
-        self.g.press(0); self.g.release(0.8)
-        self.assertEqual(self.ev, [{"ev": "hold"}])
+    def test_double_click_replaces_the_click(self):
+        self.click(0); self.click(0.35); self.g.tick(2)
+        self.assertEqual(self.ev, [{"ev": "double"}])
 
-    def test_turn_during_press_cancels_neither(self):
-        self.g.press(0); self.g.turn(2); self.g.release(0.2)
-        self.assertEqual(self.ev, [{"ev": "turn", "d": 2}, {"ev": "click"}])
+    def test_slow_full_presses_can_double_click(self):
+        self.click(0, 0.78); self.click(1.0, 0.78); self.g.tick(5)
+        self.assertEqual(self.ev, [{"ev": "double"}])
 
-    def test_reset_drops_pending_press(self):
-        self.g.press(0); self.g.reset(); self.g.tick(5); self.g.release(5)
+    def test_two_separate_clicks(self):
+        self.click(0); self.click(1); self.g.tick(2)
+        self.assertEqual(self.ev, [{"ev": "click"}] * 2)
+
+    def test_late_tick_does_not_turn_two_clicks_into_a_double(self):
+        self.click(0); self.g.press(0.6); self.assertEqual(self.ev, [{"ev": "click"}])
+
+    def test_hold_does_nothing(self):
+        self.g.press(0); self.g.tick(3); self.g.release(3); self.g.tick(9)
+        self.assertEqual(self.ev, [])
+
+    def test_turns_between_clicks_follow_the_click_or_are_dropped(self):
+        self.click(0); self.g.turn(1); self.g.turn(1); self.assertEqual(self.ev, [])
+        self.g.tick(1); self.assertEqual(self.ev, [{"ev": "click"}, {"ev": "turn", "d": 2}])
+        self.ev.clear(); self.click(2); self.g.turn(1); self.click(2.3); self.g.tick(9)
+        self.assertEqual(self.ev, [{"ev": "double"}])
+
+    def test_turn_passes_straight_through_otherwise(self):
+        self.g.turn(-1); self.assertEqual(self.ev, [{"ev": "turn", "d": -1}])
+
+    def test_instant_click_does_not_wait_and_swallows_a_second(self):
+        self.g.instant = True; self.click(0); self.assertEqual(self.ev, [{"ev": "click"}])
+        self.g.instant = False; self.click(0.3); self.g.tick(2); self.assertEqual(self.ev, [{"ev": "click"}])
+        self.click(3); self.g.tick(4); self.assertEqual(self.ev, [{"ev": "click"}] * 2)
+
+    def test_reset_drops_everything_pending(self):
+        self.click(0); self.g.turn(1); self.g.reset(); self.g.tick(5)
+        self.g.press(6); self.g.reset(); self.g.release(6.1); self.g.tick(9)
         self.assertEqual(self.ev, [])
 
 

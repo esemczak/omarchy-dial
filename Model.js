@@ -56,7 +56,7 @@ function reduce(before, event) {
   switch (event.ev) {
   case "ready":
     s.connected = true
-    effects.push(send("steps", stepsFor(s)))
+    effects.push(send("steps", stepsFor(s)), send("instant", 0))
     return { state: s, effects: effects }
   case "gone":
     s.connected = s.open = s.selecting = false
@@ -98,19 +98,19 @@ function reduce(before, event) {
       effects = clickEffects(s)
     }
     break
-  case "hold":
+  case "double":
     if (s.selecting) {
       s.selecting = false
       effects.push(send("select-cancel"))
-    } else if (s.open) {
-      s.open = false
-    } else if (!s.locked) {
+    } else if (!s.locked && !s.open) {
       s.open = true
       s.index = TOOLS.indexOf(s.tool)
     }
     break
   }
 
+  // A click in the wheel can only choose, so it need not wait for a second.
+  if (s.open !== before.open) effects.push(send("instant", s.open ? 1 : 0))
   if (stepsFor(s) !== stepsFor(before)) effects.push(send("steps", stepsFor(s)))
   return { state: s, effects: effects }
 }

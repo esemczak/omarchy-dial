@@ -21,13 +21,14 @@ CTRL, SHIFT, Z, ZERO = 29, 42, 44, 11
 EVENT = struct.Struct("llHHi")
 
 # The Dial does not report how far it is pressed. Measured by hand, light
-# presses last about 0.15 s and full ones 0.7 s, so time tells them apart.
-HOLD_SECONDS = 0.3
+# presses last about 0.15 s and full ones up to 0.8 s; both count as clicks.
+HOLD_SECONDS = 1.0
+DOUBLE_SECONDS = 0.3  # from letting go to pressing again
 SELECT_TIMEOUT = 120
 NUDGE = 60  # far enough to enter another character cell at reduced pointer speed
 MAX_STEP = 50
 COMBOS = {"undo": (CTRL, Z), "redo": (CTRL, SHIFT, Z), "zoom-reset": (CTRL, ZERO)}
-NUMBER_COMMANDS = ("steps", "scroll", "zoom", "select-scroll")
+NUMBER_COMMANDS = ("steps", "instant", "scroll", "zoom", "select-scroll")
 PLAIN_COMMANDS = ("select-start", "select-finish", "select-cancel")
 
 EVIOCGRAB = 0x40044590
@@ -40,31 +41,68 @@ def hid_feature(number, size):
 
 
 class Gestures:
-    """Turns presses and turns into click, hold and turn events."""
+    """Turns presses and turns into click, double and turn events."""
 
     def __init__(self, emit):
         self.emit = emit
-        self.pressed_at = None
-
-    def press(self, now):
-        self.pressed_at = now
-
-    def tick(self, now):
-        if self.pressed_at is not None and now - self.pressed_at >= HOLD_SECONDS:
-            self.pressed_at = None
-            self.emit({"ev": "hold"})
-
-    def release(self, now):
-        self.tick(now)
-        if self.pressed_at is not None:
-            self.pressed_at = None
-            self.emit({"ev": "click"})
-
-    def turn(self, amount):
-        self.emit({"ev": "turn", "d": amount})
+        self.instant = False  # clicks need not wait for a possible second one
+        self.reset()
 
     def reset(self):
         self.pressed_at = None
+        self.clicked_at = None  # a click waiting to see if another follows
+        self.quiet_until = None  # swallows the second half of an instant click
+        self.second = False
+        self.turned = 0
+
+    @property
+    def waiting(self):
+        return self.clicked_at is not None
+
+    def press(self, now):
+        self.tick(now)
+        if self.quiet_until is not None and now < self.quiet_until:
+            return
+        self.quiet_until = None
+        self.second = self.waiting
+        self.clicked_at = None
+        self.pressed_at = now
+
+    def release(self, now):
+        if self.pressed_at is None:
+            return
+        length, self.pressed_at = now - self.pressed_at, None
+        if length >= HOLD_SECONDS:
+            # Holding does nothing, but a first click before it still counts.
+            if self.second:
+                self._click()
+        elif self.second:
+            self.turned = 0
+            self.emit({"ev": "double"})
+        elif self.instant:
+            self.quiet_until = now + DOUBLE_SECONDS
+            self._click()
+        else:
+            self.clicked_at = now
+        self.second = False
+
+    def tick(self, now):
+        if self.waiting and now - self.clicked_at >= DOUBLE_SECONDS - 1e-6:
+            self.clicked_at = None
+            self._click()
+
+    def _click(self):
+        self.emit({"ev": "click"})
+        turned, self.turned = self.turned, 0
+        if turned:
+            self.emit({"ev": "turn", "d": turned})
+
+    def turn(self, amount):
+        # Keep a turn behind the click it follows; a double click discards it.
+        if self.waiting or self.second:
+            self.turned += amount
+        else:
+            self.emit({"ev": "turn", "d": amount})
 
 
 class Output:
@@ -336,7 +374,7 @@ def main():
 
     def gesture(message):
         emit(message)
-        if message["ev"] == "hold":
+        if message["ev"] == "double":
             dial.buzz()
 
     gestures = Gestures(gesture)
@@ -348,6 +386,8 @@ def main():
         if cmd == "steps":
             dial.steps = max(1, arg)
             dial.apply_steps()
+        elif cmd == "instant":
+            gestures.instant = arg == 1
         elif cmd == "select-start":
             selection.start(now)
         elif cmd == "select-scroll":
@@ -377,9 +417,8 @@ def main():
                             denied = True
                             emit({"ev": "denied", "what": "dial"})
 
-            waiting = gestures.pressed_at is not None
             sources = [0] + ([dial.fd] if dial.fd is not None else [])
-            ready = select.select(sources, [], [], 0.02 if waiting else 0.5)[0]
+            ready = select.select(sources, [], [], 0.02 if gestures.waiting else 0.5)[0]
             now = time.monotonic()
 
             if 0 in ready:

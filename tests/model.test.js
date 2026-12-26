@@ -1,9 +1,9 @@
 const assert = require("node:assert"), test = require("node:test"), M = require("../Model.js")
 const run = (s, ...evs) => evs.reduce((r, e) => { const n = M.reduce(r.state, e); return { state: n.state, effects: r.effects.concat(n.effects) } }, { state: s, effects: [] })
-const turn = d => ({ ev: "turn", d }), click = { ev: "click" }, hold = { ev: "hold" }
+const turn = d => ({ ev: "turn", d }), click = { ev: "click" }, double = { ev: "double" }
 const on = tool => ({ ...M.initial(tool), connected: true })
 const send = (cmd, n) => ({ do: "send", msg: n === undefined ? { cmd } : { cmd, n } })
-const acts = r => r.effects.filter(e => !(e.do === "send" && e.msg.cmd === "steps"))
+const acts = r => r.effects.filter(e => !(e.do === "send" && ["steps", "instant"].includes(e.msg.cmd)))
 
 test("order and first run", () => {
   assert.deepEqual(M.TOOLS, ["scroll", "select", "zoom", "volume", "brightness", "undo", "windows", "media"])
@@ -28,15 +28,15 @@ test("each tool's click", () => {
   assert.deepEqual(c("media"), [{ do: "media", action: "play-pause" }])
 })
 test("wheel opens on the current tool, wraps, chooses and saves", () => {
-  let r = run(on("scroll"), hold); assert.ok(r.state.open); assert.equal(r.state.index, 0)
+  let r = run(on("scroll"), double); assert.ok(r.state.open); assert.equal(r.state.index, 0)
   assert.deepEqual(acts(run(r.state, turn(1))), [], "turning in the wheel does nothing else")
   r = run(r.state, turn(-1)); assert.equal(r.state.index, 7)
   r = run(r.state, turn(2)); assert.equal(r.state.index, 1)
   r = run(r.state, click); assert.equal(r.state.open, false); assert.equal(r.state.tool, "select"); assert.ok(!r.state.selecting)
   assert.deepEqual(r.effects.filter(e => e.do === "save"), [{ do: "save", tool: "select" }])
 })
-test("hold or timeout closes without a change", () => {
-  for (const e of [hold, { ev: "timeout" }]) { const r = run(on("zoom"), hold, turn(3), e); assert.equal(r.state.open, false); assert.equal(r.state.tool, "zoom"); assert.ok(!r.effects.some(x => x.do === "save")) }
+test("timeout closes without a change", () => {
+  for (const e of [{ ev: "timeout" }]) { const r = run(on("zoom"), double, turn(3), e); assert.equal(r.state.open, false); assert.equal(r.state.tool, "zoom"); assert.ok(!r.effects.some(x => x.do === "save")) }
 })
 test("select: start, grow and shrink, finish", () => {
   let r = run(on("select"), click); assert.ok(r.state.selecting); assert.deepEqual(acts(r), [send("select-start")])
@@ -45,26 +45,35 @@ test("select: start, grow and shrink, finish", () => {
   assert.deepEqual(acts(run(r.state, { ev: "copied", lines: 9 })), [{ do: "notice", key: "copied", n: 9 }])
   assert.deepEqual(acts(run(r.state, { ev: "empty" })), [{ do: "notice", key: "empty" }])
 })
-test("hold while selecting cancels and does not open the wheel", () => {
-  const r = run(on("select"), click, hold); assert.ok(!r.state.selecting && !r.state.open); assert.deepEqual(acts(r).at(-1), send("select-cancel"))
+test("double-click while selecting cancels and does not open the wheel", () => {
+  const r = run(on("select"), click, double); assert.ok(!r.state.selecting && !r.state.open); assert.deepEqual(acts(r).at(-1), send("select-cancel"))
 })
 test("going away or being released ends selecting and closes the wheel", () => {
   assert.ok(!run(on("select"), click, { ev: "gone" }).state.selecting); assert.ok(!run(on("select"), click, { ev: "released" }).state.selecting)
-  const r = run(on("zoom"), hold, { ev: "gone" }).state; assert.ok(!r.open && !r.connected)
+  const r = run(on("zoom"), double, { ev: "gone" }).state; assert.ok(!r.open && !r.connected)
 })
 test("locked: only volume, brightness and media", () => {
   const lock = { ev: "locked", on: true }
   for (const t of M.TOOLS) { const n = acts(run(on(t), lock, turn(1))).length; assert.equal(n, ["volume", "brightness", "media"].includes(t) ? 1 : 0, t) }
-  assert.ok(!run(on("volume"), lock, hold).state.open); assert.ok(!run(on("volume"), hold, lock).state.open)
+  assert.ok(!run(on("volume"), lock, double).state.open); assert.ok(!run(on("volume"), double, lock).state.open)
   const r = run(on("select"), click, lock); assert.ok(!r.state.selecting); assert.deepEqual(acts(r).at(-1), send("select-cancel"))
   assert.equal(acts(run(on("scroll"), lock, { ev: "locked", on: false }, turn(1))).length, 1)
 })
 test("notch size follows the tool and the wheel", () => {
   const steps = r => r.effects.filter(e => e.do === "send" && e.msg.cmd === "steps").map(e => e.msg.n)
   assert.deepEqual(steps(run(M.initial("scroll"), { ev: "ready" })), [36]); assert.deepEqual(steps(run(M.initial("windows"), { ev: "ready" })), [12])
-  assert.deepEqual(steps(run(on("scroll"), hold, hold)), [12, 36]); assert.deepEqual(steps(run(on("scroll"), turn(1))), [])
+  assert.deepEqual(steps(run(on("scroll"), double, { ev: "timeout" })), [12, 36]); assert.deepEqual(steps(run(on("scroll"), turn(1))), [])
 })
-test("reduce does not modify its input", () => { const s = Object.freeze(on("scroll")); M.reduce(s, hold); assert.equal(s.open, false) })
+test("reduce does not modify its input", () => { const s = Object.freeze(on("scroll")); M.reduce(s, double); assert.equal(s.open, false) })
+test("hold does nothing in any state", () => {
+  const hold = { ev: "hold" }
+  for (const s of [on("volume"), run(on("zoom"), double).state, run(on("select"), click).state]) assert.deepEqual(M.reduce(s, hold), { state: s, effects: [] })
+})
+test("clicks are instant only while the wheel is open", () => {
+  const instant = r => r.effects.filter(e => e.do === "send" && e.msg.cmd === "instant").map(e => e.msg.n)
+  assert.deepEqual(instant(run(on("volume"), double, click)), [1, 0]); assert.deepEqual(instant(run(on("volume"), double, { ev: "timeout" })), [1, 0])
+  assert.deepEqual(instant(run(on("select"), click, click)), []); assert.deepEqual(instant(run(M.initial("scroll"), { ev: "ready" })), [0])
+})
 test("undo is allowed only when the window is known and not a terminal", () => {
   assert.ok(M.undoAllowed({ address: "0x1", class: "gimp", tags: [] }))
   for (const w of [null, {}, { address: "0x1", class: "foot", tags: ["terminal*"] }, { address: "0x1", class: "x", tags: ["terminal"] }, { address: "0x1", class: "Alacritty" }]) assert.ok(!M.undoAllowed(w), JSON.stringify(w))

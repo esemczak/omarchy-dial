@@ -51,7 +51,7 @@ Item {
       root.notifyOnce("denied.title", event.what === "uinput" ? "denied.uinput" : "denied.dial")
       return
     }
-    var input = event.ev === "turn" || event.ev === "click" || event.ev === "hold"
+    var input = event.ev === "turn" || event.ev === "click" || event.ev === "double"
     var now = Date.now()
     if (input && now - root.lastInput > 1000 && !lockCheck.running) {
       root.waiting = [event]
