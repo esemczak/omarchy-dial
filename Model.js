@@ -47,8 +47,9 @@ function turnEffects(state, d) {
   return []
 }
 
-function clickEffects(state) {
+function clickEffects(state, count) {
   switch (state.tool) {
+  case "scroll": return count === 2 ? [{ "do": "jump" }] : []
   case "zoom": return [{ "do": "send", msg: { cmd: "key", name: "zoom-reset" } }]
   case "volume": return [{ "do": "mute" }]
   case "windows": return [{ "do": "maximise" }]
@@ -113,7 +114,7 @@ function reduce(before, event) {
       effects.push(send(s.selecting ? "select-finish" : "select-start"))
       s.selecting = !s.selecting
     } else if (allowed) {
-      effects = clickEffects(s)
+      effects = clickEffects(s, event.n)
     }
     break
   }
@@ -124,10 +125,15 @@ function reduce(before, event) {
 
 // Ctrl+Z suspends the program in a terminal, so anything uncertain counts as no.
 function undoAllowed(win) {
-  if (!win || !win.address || !Array.isArray(win.tags)) return false
-  for (var i = 0; i < win.tags.length; i++)
-    if (String(win.tags[i]).replace(/\*$/, "") === "terminal") return false
-  return !TERMINAL_CLASS.test(String(win["class"] || ""))
+  return !!win && !!win.address && Array.isArray(win.tags) && !isTerminal(win)
+}
+
+function isTerminal(win) {
+  if (!win) return false
+  var tags = Array.isArray(win.tags) ? win.tags : []
+  for (var i = 0; i < tags.length; i++)
+    if (String(tags[i]).replace(/\*$/, "") === "terminal") return true
+  return TERMINAL_CLASS.test(String(win["class"] || ""))
 }
 
 // Address of the window in the next column to the left (-1) or right (1), or
@@ -149,4 +155,4 @@ function neighbour(clients, active, direction) {
 }
 
 if (typeof module !== "undefined")
-  module.exports = { TOOLS: TOOLS, initial: initial, reduce: reduce, neighbour: neighbour, stepsFor: stepsFor, undoAllowed: undoAllowed }
+  module.exports = { TOOLS: TOOLS, initial: initial, reduce: reduce, neighbour: neighbour, stepsFor: stepsFor, undoAllowed: undoAllowed, isTerminal: isTerminal }

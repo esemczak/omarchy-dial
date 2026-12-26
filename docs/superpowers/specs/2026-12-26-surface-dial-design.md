@@ -128,7 +128,7 @@ look is settled with the owner by mockup or screenshot during the build.
 
 | Tool | Turn | Click (calls, except where noted) |
 |---|---|---|
-| Scroll | scroll under the pointer | middle click is not sent; no action |
+| Scroll | scroll under the pointer | twice quickly: top of the page (decided); in a terminal, the bottom (call) |
 | Select | see below | start / finish (decided) |
 | Zoom | app zoom (Ctrl + wheel) under the pointer | reset (Ctrl + 0) (decided) |
 | Volume | output volume, Omarchy display | mute (decided) |

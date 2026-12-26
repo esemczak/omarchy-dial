@@ -103,6 +103,7 @@ Item {
     case "maximise": Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.window.fullscreen({ mode = \"maximized\" })"]); break
     case "focus": windows.ask({ focus: effect.d }); break
     case "undo": windows.ask({ undo: effect.n }); break
+    case "jump": windows.ask({ jump: true }); break
     case "save": saved.setText(JSON.stringify({ tool: effect.tool }) + "\n"); break
     case "notice":
       if (effect.key === "copied")
@@ -142,7 +143,7 @@ Item {
   Level { id: volume; build: function(n) { return ["omarchy-audio-output-volume", (n > 0 ? "+" : "") + n] } }
   Level { id: brightness; build: function(n) { return ["omarchy-brightness-display", n > 0 ? "+" + n + "%" : -n + "%-"] } }
 
-  // Reads the current windows, then moves focus or undoes.
+  // Reads the current windows, then moves focus, jumps or undoes.
   Process {
     id: windows
     property var request: null
@@ -161,6 +162,10 @@ Item {
         var address = Model.neighbour(clients, active, request.focus)
         if (/^0x[0-9a-f]+$/.test(address))
           Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.focus({ window = \"address:" + address + "\" })"])
+      } else if (request.jump) {
+        // A terminal's newest output is at the bottom, so go there instead.
+        if (Model.isTerminal(active)) root.perform({ "do": "send", msg: { cmd: "bottom" } })
+        else if (active && active.address) root.perform({ "do": "send", msg: { cmd: "key", name: "top" } })
       } else if (request.undo) {
         if (Model.undoAllowed(active)) {
           for (var i = 0; i < Math.min(5, Math.abs(request.undo)); i++)

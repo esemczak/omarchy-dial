@@ -17,7 +17,7 @@ import time
 SYN, KEY, REL = 0, 1, 2
 REL_X, REL_Y, REL_DIAL, WHEEL, WHEEL_HI = 0, 1, 7, 8, 11
 LEFT, BTN_0 = 0x110, 0x100
-CTRL, SHIFT, Z, ZERO = 29, 42, 44, 11
+CTRL, SHIFT, Z, ZERO, HOME = 29, 42, 44, 11, 102
 EVENT = struct.Struct("llHHi")
 
 # The Dial does not report how far it is pressed, so a press is judged when it
@@ -25,14 +25,16 @@ EVENT = struct.Struct("llHHi")
 # through to the second step, 0.39-0.78 s. Anything longer is a hold.
 PUSH_SECONDS = 0.3
 HOLD_SECONDS = 1.0
+REPEAT_SECONDS = 0.4  # longest gap between light presses that count together
 SELECT_TIMEOUT = 120
 NUDGE = 60  # far enough to enter another character cell at reduced pointer speed
 MAX_STEP = 400
+JUMP_NOTCHES = 1500  # past the end of a 10,000 line scrollback
 NOTCH = 120  # one wheel notch in the kernel's fine scroll units
 NOTCHES_PER_TURN = 36
-COMBOS = {"undo": (CTRL, Z), "redo": (CTRL, SHIFT, Z), "zoom-reset": (CTRL, ZERO)}
+COMBOS = {"undo": (CTRL, Z), "redo": (CTRL, SHIFT, Z), "zoom-reset": (CTRL, ZERO), "top": (CTRL, HOME)}
 NUMBER_COMMANDS = ("steps", "ticks", "scroll", "zoom", "select-scroll")
-PLAIN_COMMANDS = ("select-start", "select-finish", "select-cancel")
+PLAIN_COMMANDS = ("bottom", "select-start", "select-finish", "select-cancel")
 
 EVIOCGRAB = 0x40044590
 UI_SET_EVBIT, UI_SET_KEYBIT, UI_SET_RELBIT = 0x40045564, 0x40045565, 0x40045566
@@ -56,24 +58,33 @@ class Gestures:
 
     def __init__(self, emit):
         self.emit = emit
-        self.pressed_at = None
+        self.reset()
 
     def reset(self):
         self.pressed_at = None
+        self.clicked_at = None
+        self.clicks = 0
 
     def press(self, now):
         self.pressed_at = now
+        if self.clicked_at is None or now - self.clicked_at > REPEAT_SECONDS:
+            self.clicks = 0
 
     def release(self, now):
         if self.pressed_at is None:
             return
         length, self.pressed_at = now - self.pressed_at, None
         if length < PUSH_SECONDS:
-            self.emit({"ev": "click"})
-        elif length < HOLD_SECONDS:
+            # Sent at once with a count, so no press has to wait for the next.
+            self.clicks, self.clicked_at = self.clicks + 1, now
+            self.emit({"ev": "click", "n": self.clicks})
+            return
+        self.clicked_at = None
+        if length < HOLD_SECONDS:
             self.emit({"ev": "push"})
 
     def turn(self, amount):
+        self.clicked_at, self.clicks = None, 0
         self.emit({"ev": "turn", "d": amount})
 
 
@@ -108,6 +119,10 @@ class Output:
         if notches:
             events.append((REL, WHEEL, -notches))
         self.write(*events)
+
+    def jump(self, notches):
+        self.partial = 0
+        self._wheel(-notches)
 
     def zoom(self, n):
         self._set(CTRL, True)
@@ -261,7 +276,7 @@ def open_uinput():
     fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK | os.O_CLOEXEC)
     for kind in (KEY, REL):
         fcntl.ioctl(fd, UI_SET_EVBIT, kind)
-    for code in (LEFT, CTRL, SHIFT, Z, ZERO):
+    for code in (LEFT, CTRL, SHIFT, Z, ZERO, HOME):
         fcntl.ioctl(fd, UI_SET_KEYBIT, code)
     for code in (REL_X, REL_Y, WHEEL, WHEEL_HI):
         fcntl.ioctl(fd, UI_SET_RELBIT, code)
@@ -388,6 +403,8 @@ def main():
             selection.cancel()
         elif cmd == "scroll":
             out.scroll(arg * unit())
+        elif cmd == "bottom":
+            out.jump(JUMP_NOTCHES)
         elif cmd == "zoom":
             out.zoom(arg)
         elif cmd == "key":

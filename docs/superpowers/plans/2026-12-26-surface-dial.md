@@ -28,9 +28,9 @@
 
 ## Protocol (one JSON object per line)
 
-Helper to service: `{"ev":"ready"}`, `{"ev":"gone"}`, `{"ev":"denied","what":"dial"|"uinput"}`, `{"ev":"turn","d":int}`, `{"ev":"click"}`, `{"ev":"push"}`, `{"ev":"copied","lines":int}`, `{"ev":"empty"}`, `{"ev":"released"}`.
+Helper to service: `{"ev":"ready"}`, `{"ev":"gone"}`, `{"ev":"denied","what":"dial"|"uinput"}`, `{"ev":"turn","d":int}`, `{"ev":"click","n":int}` (n counts quick light presses), `{"ev":"push"}`, `{"ev":"copied","lines":int}`, `{"ev":"empty"}`, `{"ev":"released"}`.
 
-Service to helper: `{"cmd":"steps","n":int}`, `{"cmd":"ticks","n":0|1}` (before `steps`), `{"cmd":"scroll","n":int}`, `{"cmd":"zoom","n":int}`, `{"cmd":"key","name":"undo"|"redo"|"zoom-reset"}`, `{"cmd":"select-start"}`, `{"cmd":"select-scroll","n":int}`, `{"cmd":"select-finish"}`, `{"cmd":"select-cancel"}`.
+Service to helper: `{"cmd":"steps","n":int}`, `{"cmd":"ticks","n":0|1}` (before `steps`), `{"cmd":"scroll","n":int}`, `{"cmd":"zoom","n":int}`, `{"cmd":"key","name":"undo"|"redo"|"zoom-reset"|"top"}`, `{"cmd":"bottom"}`, `{"cmd":"select-start"}`, `{"cmd":"select-scroll","n":int}`, `{"cmd":"select-finish"}`, `{"cmd":"select-cancel"}`.
 
 Positive `d`/`n` is clockwise, which scrolls down and zooms in.
 

@@ -30,7 +30,7 @@ nothing. The open wheel closes by itself after 5 seconds.
 
 | Tool | Turn | Light press |
 |---|---|---|
-| Scroll | scroll under the pointer | |
+| Scroll | scroll under the pointer | twice quickly: top of the page, or back to the prompt in a terminal |
 | Select | scroll | start, then finish and copy |
 | Zoom | zoom the app under the pointer | reset |
 | Volume | output volume | mute |

@@ -27,6 +27,17 @@ test("each tool's click", () => {
   assert.deepEqual(c("volume"), [{ do: "mute" }]); assert.deepEqual(c("windows"), [{ do: "maximise" }])
   assert.deepEqual(c("media"), [{ do: "media", action: "play-pause" }])
 })
+test("a double light press in scroll jumps; elsewhere each press counts on its own", () => {
+  const n = k => ({ ev: "click", n: k })
+  assert.deepEqual(acts(run(on("scroll"), n(1))), []); assert.deepEqual(acts(run(on("scroll"), n(1), n(2))), [{ do: "jump" }]); assert.deepEqual(acts(run(on("scroll"), n(3))), [])
+  assert.deepEqual(acts(run(on("volume"), n(1), n(2))), [{ do: "mute" }, { do: "mute" }])
+  assert.deepEqual(acts(run(on("scroll"), { ev: "locked", on: true }, n(2))), [])
+  assert.deepEqual(acts(run(on("scroll"), push, n(2))).filter(e => e.do === "jump"), [], "not when choosing in the wheel")
+})
+test("terminals are recognised by tag or class", () => {
+  assert.ok(M.isTerminal({ address: "0x1", class: "x", tags: ["terminal*"] }) && M.isTerminal({ address: "0x1", class: "kitty", tags: [] }))
+  assert.ok(!M.isTerminal({ address: "0x1", class: "brave-browser", tags: [] }) && !M.isTerminal(null))
+})
 test("wheel opens on the current tool, wraps, chooses and saves", () => {
   let r = run(on("scroll"), push); assert.ok(r.state.open); assert.equal(r.state.index, 0)
   assert.deepEqual(acts(run(r.state, turn(1))), [], "turning in the wheel does nothing else")

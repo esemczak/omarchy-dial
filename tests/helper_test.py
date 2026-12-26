@@ -16,10 +16,10 @@ class GestureTest(unittest.TestCase):
         self.ev = []; self.g = dial.Gestures(self.ev.append)
 
     def press(self, length, at=10):
-        self.ev.clear(); self.g.press(at); self.g.release(at + length); return self.ev
+        self.ev.clear(); self.g.reset(); self.g.press(at); self.g.release(at + length); return self.ev
 
     def test_recorded_light_presses_click(self):
-        for length in (0.14, 0.15, 0.17, 0.23): self.assertEqual(self.press(length), [{"ev": "click"}], length)
+        for length in (0.14, 0.15, 0.17, 0.23): self.assertEqual(self.press(length), [{"ev": "click", "n": 1}], length)
 
     def test_recorded_full_presses_push(self):
         for length in (0.39, 0.40, 0.44, 0.46, 0.57, 0.59, 0.67, 0.69, 0.78): self.assertEqual(self.press(length), [{"ev": "push"}], length)
@@ -28,12 +28,26 @@ class GestureTest(unittest.TestCase):
         for length in (1.0, 1.02, 3.87, 60): self.assertEqual(self.press(length), [], length)
 
     def test_each_press_counts_once(self):
-        self.g.press(0); self.g.release(0.15); self.g.release(0.5); self.g.press(0.6); self.g.release(0.75)
-        self.assertEqual(self.ev, [{"ev": "click"}] * 2)
+        self.g.press(0); self.g.release(0.15); self.g.release(0.5); self.g.press(0.9); self.g.release(1.05)
+        self.assertEqual(self.ev, [{"ev": "click", "n": 1}, {"ev": "click", "n": 1}])
+
+    def counts(self, *presses):
+        self.ev.clear(); self.g.reset()
+        for at, length in presses: self.g.press(at); self.g.release(at + length)
+        return [e.get("n") for e in self.ev]
+
+    def test_quick_light_presses_are_counted(self):
+        self.assertEqual(self.counts((0, .1), (.3, .1), (.6, .1)), [1, 2, 3])
+        self.assertEqual(self.counts((0, .1), (.6, .1)), [1, 1], "too far apart")
+
+    def test_turning_or_a_full_press_restarts_the_count(self):
+        self.assertEqual(self.counts((0, .1), (.2, .5), (.8, .1)), [1, None, 1])
+        self.g.reset(); self.ev.clear(); self.g.press(0); self.g.release(.1); self.g.turn(1); self.g.press(.2); self.g.release(.3)
+        self.assertEqual(self.ev[-1], {"ev": "click", "n": 1})
 
     def test_turn_passes_straight_through(self):
         self.g.turn(-1); self.g.press(0); self.g.turn(2); self.g.release(0.1)
-        self.assertEqual(self.ev, [{"ev": "turn", "d": -1}, {"ev": "turn", "d": 2}, {"ev": "click"}])
+        self.assertEqual(self.ev, [{"ev": "turn", "d": -1}, {"ev": "turn", "d": 2}, {"ev": "click", "n": 1}])
 
     def test_reset_drops_a_press(self):
         self.g.press(0); self.g.reset(); self.g.release(0.1); self.assertEqual(self.ev, [])
@@ -67,6 +81,10 @@ class OutputTest(unittest.TestCase):
         self.assertEqual(self.w, [((KEY, CTRL, 1),), ((KEY, SHIFT, 1),), ((KEY, Z, 1),), ((KEY, Z, 0),), ((KEY, SHIFT, 0),), ((KEY, CTRL, 0),)])
         self.w.clear(); self.o.key("zoom-reset")
         self.assertIn(((KEY, ZERO, 1),), self.w)
+
+    def test_top_is_ctrl_home_and_jump_is_one_long_scroll(self):
+        self.o.key("top"); self.assertEqual(self.w[1], ((KEY, dial.HOME, 1),)); self.w.clear()
+        self.o.jump(1500); self.assertEqual(self.w, [((REL, WHEEL, -1500), (REL, WHEEL_HI, -180000))])
 
     def test_unknown_key_sends_nothing(self):
         self.o.key("rm"); self.assertEqual(self.w, [])
