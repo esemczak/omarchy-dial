@@ -12,6 +12,7 @@ OverlayWindow {
 
   property bool open: false
   property int index: 0
+  property string currentTool: ""
   property bool selecting: false
   property var tools: []
   property var labelFor: function(tool) { return tool }
@@ -137,6 +138,15 @@ OverlayWindow {
           color: entry.current ? Commons.Color.accent : Util.alpha(Commons.Color.popups.text, 0.75)
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
+        }
+        // Marks the tool in use, since the wheel opens on the previous one.
+        Rectangle {
+          anchors.horizontalCenter: parent.horizontalCenter
+          width: Style.space(5)
+          height: width
+          radius: width / 2
+          color: Commons.Color.accent
+          opacity: entry.modelData === root.currentTool ? 1 : 0
         }
       }
     }

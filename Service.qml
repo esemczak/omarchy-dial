@@ -27,12 +27,14 @@ Item {
     printErrors: false
   }
 
-  function loadTool() {
-    try { return String(JSON.parse(saved.text() || "{}").tool || "") } catch (e) { return "" }
+  function loadState() {
+    var was = {}
+    try { was = JSON.parse(saved.text() || "{}") || {} } catch (e) {}
+    return Model.initial(String(was.tool || ""), String(was.previous || ""))
   }
 
   Component.onCompleted: {
-    root.dial = Model.initial(root.loadTool())
+    root.dial = root.loadState()
     helper.running = true
   }
 
@@ -104,7 +106,9 @@ Item {
     case "focus": windows.ask({ focus: effect.d }); break
     case "undo": windows.ask({ undo: effect.n }); break
     case "jump": windows.ask({ jump: true }); break
-    case "save": saved.setText(JSON.stringify({ tool: effect.tool }) + "\n"); break
+    case "save-file": windows.ask({ save: true }); break
+    case "brightness-toggle": Quickshell.execDetached(["bash", root.helperPath.replace(/dial\.py$/, "brightness-toggle.sh")]); break
+    case "save": saved.setText(JSON.stringify({ tool: effect.tool, previous: effect.previous }) + "\n"); break
     case "notice":
       if (effect.key === "copied")
         root.notice("\u{F018F}", strings.tn("copied", effect.n).arg(Commons.I18n.formatNumber(effect.n)))
@@ -143,7 +147,7 @@ Item {
   Level { id: volume; build: function(n) { return ["omarchy-audio-output-volume", (n > 0 ? "+" : "") + n] } }
   Level { id: brightness; build: function(n) { return ["omarchy-brightness-display", n > 0 ? "+" + n + "%" : -n + "%-"] } }
 
-  // Reads the current windows, then moves focus, jumps or undoes.
+  // Reads the current windows, then moves focus, jumps, saves or undoes.
   Process {
     id: windows
     property var request: null
@@ -166,6 +170,10 @@ Item {
         // A terminal's newest output is at the bottom, so go there instead.
         if (Model.isTerminal(active)) root.perform({ "do": "send", msg: { cmd: "bottom" } })
         else if (active && active.address) root.perform({ "do": "send", msg: { cmd: "key", name: "top" } })
+      } else if (request.save) {
+        // Ctrl+S freezes a terminal's output.
+        if (Model.undoAllowed(active)) root.perform({ "do": "send", msg: { cmd: "key", name: "save" } })
+        else if (active && active.address) root.notice("\u{F0193}", strings.t("save.terminal"))
       } else if (request.undo) {
         if (Model.undoAllowed(active)) {
           for (var i = 0; i < Math.min(5, Math.abs(request.undo)); i++)
@@ -212,6 +220,7 @@ Item {
   Wheel {
     open: root.dial.open
     index: root.dial.index
+    currentTool: root.dial.tool
     selecting: root.dial.selecting
     tools: Model.TOOLS
     labelFor: function(tool) { return strings.t("tool." + tool) }

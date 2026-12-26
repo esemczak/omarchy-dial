@@ -14,7 +14,7 @@
 
 - Plugin id `esemczak.dial`; helper runs as `/usr/bin/python3 -I`; no third-party packages, no versioned paths.
 - Judge presses on release: under 0.3 s click, 0.3-1 s push (with a buzz), longer nothing; wheel timeout 5 s, held-button timeout 120 s.
-- Tool order: scroll, select, zoom, volume, brightness, undo, windows, media. First run: scroll.
+- Tool order: scroll, select, zoom, volume, brightness, undo, media, windows. First run: scroll.
 - Never take keyboard focus or block clicks. Never send Ctrl+Z to a terminal. Never log selected text.
 - Steps per turn: 360 for scroll and select, 36 for zoom, volume and brightness, all without ticks; 12 with ticks for undo, windows, media and the open wheel.
 
@@ -30,7 +30,7 @@
 
 Helper to service: `{"ev":"ready"}`, `{"ev":"gone"}`, `{"ev":"denied","what":"dial"|"uinput"}`, `{"ev":"turn","d":int}`, `{"ev":"click","n":int}` (n counts quick light presses), `{"ev":"push"}`, `{"ev":"copied","lines":int}`, `{"ev":"empty"}`, `{"ev":"released"}`.
 
-Service to helper: `{"cmd":"steps","n":int}`, `{"cmd":"ticks","n":0|1}` (before `steps`), `{"cmd":"scroll","n":int}`, `{"cmd":"zoom","n":int}`, `{"cmd":"key","name":"undo"|"redo"|"zoom-reset"|"top"}`, `{"cmd":"bottom"}`, `{"cmd":"select-start"}`, `{"cmd":"select-scroll","n":int}`, `{"cmd":"select-finish"}`, `{"cmd":"select-cancel"}`.
+Service to helper: `{"cmd":"steps","n":int}`, `{"cmd":"ticks","n":0|1}` (before `steps`), `{"cmd":"scroll","n":int}`, `{"cmd":"zoom","n":int}`, `{"cmd":"key","name":"undo"|"redo"|"zoom-reset"|"top"|"save"}`, `{"cmd":"bottom"}`, `{"cmd":"select-start"}`, `{"cmd":"select-scroll","n":int}`, `{"cmd":"select-finish"}`, `{"cmd":"select-cancel"}`.
 
 Positive `d`/`n` is clockwise, which scrolls down and zooms in.
 

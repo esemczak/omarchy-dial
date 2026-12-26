@@ -101,23 +101,24 @@ press of 0.3 to 1 s is therefore still mistaken for a full one.
 
 Calls: the Dial buzzes when a full press registers. The
 wheel closes with no change after 5 seconds without input. It opens with the
-current tool highlighted. The last tool is remembered across restarts; the
+previous tool highlighted and a dot on the one in use, so two full presses
+switch between the two latest tools (quick switching decided, method a call). The last tool is remembered across restarts; the
 first-run tool is Scroll.
 
 ### The wheel
 
 ```
                 Scroll
-      Media               Select
+     Windows              Select
 
-    Windows     ( Zoom )      Zoom
+     Media      ( Zoom )      Zoom
 
      Undo/Redo            Volume
               Brightness
 ```
 
 Order is clockwise from the top: Scroll, Select, Zoom, Volume, Brightness,
-Undo/Redo, Windows, Media (call). Turning clockwise moves clockwise. Each
+Undo/Redo, Media, Windows (Windows next to Scroll, decided). Turning clockwise moves clockwise. Each
 segment has an icon and a label; the centre names the highlighted tool.
 Colours, font and motion come from the shell's own style values, and motion
 respects the user's animations setting. The wheel never takes focus and lets
@@ -132,8 +133,8 @@ look is settled with the owner by mockup or screenshot during the build.
 | Select | see below | start / finish (decided) |
 | Zoom | app zoom (Ctrl + wheel) under the pointer | reset (Ctrl + 0) (decided) |
 | Volume | output volume, Omarchy display | mute (decided) |
-| Brightness | focused display, Omarchy display | no action |
-| Undo/Redo | left undoes, right redoes | no action |
+| Brightness | focused display, Omarchy display | twice quickly: full, or back (decided) |
+| Undo/Redo | left undoes, right redoes | twice quickly: save, never in a terminal (decided) |
 | Windows | focus the window to the left / right (decided) | maximise, click again to restore (decided) |
 | Media | previous / next track | play/pause (decided) |
 

@@ -28,16 +28,19 @@ The Dial does not report how far it is pressed, so presses are told apart by
 length: under 0.3 seconds is light, 0.3 to 1 second is full, and longer does
 nothing. The open wheel closes by itself after 5 seconds.
 
+**Switch back:** the wheel opens on the tool you used before this one, so two
+full presses switch between your two latest tools. A dot marks the one in use.
+
 | Tool | Turn | Light press |
 |---|---|---|
 | Scroll | scroll under the pointer | twice quickly: top of the page, or back to the prompt in a terminal |
 | Select | scroll | start, then finish and copy |
 | Zoom | zoom the app under the pointer | reset |
 | Volume | output volume | mute |
-| Brightness | focused display | |
-| Undo / Redo | left undoes, right redoes; off in terminals | |
-| Windows | focus the window to the left or right | maximise or restore |
+| Brightness | focused display | twice quickly: full, or back to the level before |
+| Undo / Redo | left undoes, right redoes; off in terminals | twice quickly: save (Ctrl+S); off in terminals |
 | Media | previous or next track | play or pause |
+| Windows | focus the window to the left or right | maximise or restore |
 
 **Select:** point at the start and press, turn to scroll, point at the end and
 press again. The text is on the clipboard. It works in foot's normal scrollback
@@ -59,3 +62,4 @@ event does, `Service.qml` connects them, and `Wheel.qml` draws. Tests:
 
     /usr/bin/python3 tests/helper_test.py
     node tests/model.test.js
+    bash tests/brightness.test.sh

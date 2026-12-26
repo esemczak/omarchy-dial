@@ -6,7 +6,7 @@ const send = (cmd, n) => ({ do: "send", msg: n === undefined ? { cmd } : { cmd, 
 const acts = r => r.effects.filter(e => !(e.do === "send" && ["steps", "ticks"].includes(e.msg.cmd)))
 
 test("order and first run", () => {
-  assert.deepEqual(M.TOOLS, ["scroll", "select", "zoom", "volume", "brightness", "undo", "windows", "media"])
+  assert.deepEqual(M.TOOLS, ["scroll", "select", "zoom", "volume", "brightness", "undo", "media", "windows"])
   assert.equal(M.initial().tool, "scroll"); assert.equal(M.initial("bogus").tool, "scroll"); assert.equal(M.initial("media").tool, "media")
 })
 test("each tool's turn", () => {
@@ -38,13 +38,28 @@ test("terminals are recognised by tag or class", () => {
   assert.ok(M.isTerminal({ address: "0x1", class: "x", tags: ["terminal*"] }) && M.isTerminal({ address: "0x1", class: "kitty", tags: [] }))
   assert.ok(!M.isTerminal({ address: "0x1", class: "brave-browser", tags: [] }) && !M.isTerminal(null))
 })
-test("wheel opens on the current tool, wraps, chooses and saves", () => {
-  let r = run(on("scroll"), push); assert.ok(r.state.open); assert.equal(r.state.index, 0)
+test("wheel opens on the previous tool, wraps, chooses and saves", () => {
+  const start = { ...M.initial("scroll", "zoom"), connected: true }
+  let r = run(start, push); assert.ok(r.state.open); assert.equal(r.state.index, 2)
   assert.deepEqual(acts(run(r.state, turn(1))), [], "turning in the wheel does nothing else")
-  r = run(r.state, turn(-1)); assert.equal(r.state.index, 7)
-  r = run(r.state, turn(2)); assert.equal(r.state.index, 1)
-  r = run(r.state, click); assert.equal(r.state.open, false); assert.equal(r.state.tool, "select"); assert.ok(!r.state.selecting)
-  assert.deepEqual(r.effects.filter(e => e.do === "save"), [{ do: "save", tool: "select" }])
+  r = run(r.state, turn(-3)); assert.equal(r.state.index, 7); r = run(r.state, turn(2)); assert.equal(r.state.index, 1)
+  r = run(r.state, click); assert.equal(r.state.open, false); assert.equal(r.state.tool, "select"); assert.equal(r.state.previous, "scroll"); assert.ok(!r.state.selecting)
+  assert.deepEqual(r.effects.filter(e => e.do === "save"), [{ do: "save", tool: "select", previous: "scroll" }])
+})
+test("two full presses swap the two latest tools, back and forth", () => {
+  let s = run(on("scroll"), push, push).state; assert.deepEqual([s.tool, s.previous], ["windows", "scroll"])
+  s = run(s, push, click).state; assert.deepEqual([s.tool, s.previous], ["scroll", "windows"])
+})
+test("choosing the tool already in use keeps the previous one", () => {
+  const r = run(on("scroll"), push, turn(1), click); assert.deepEqual([r.state.tool, r.state.previous], ["scroll", "windows"])
+})
+test("previous is always a different, known tool", () => {
+  assert.equal(M.initial("scroll").previous, "windows"); assert.equal(M.initial("windows").previous, "scroll")
+  assert.equal(M.initial("zoom", "zoom").previous, "scroll"); assert.equal(M.initial("zoom", "bogus").previous, "scroll"); assert.equal(M.initial("zoom", "media").previous, "media")
+})
+test("a double light press saves in undo and toggles brightness", () => {
+  const twice = t => acts(run(on(t), { ev: "click", n: 1 }, { ev: "click", n: 2 }))
+  assert.deepEqual(twice("undo"), [{ do: "save-file" }]); assert.deepEqual(twice("brightness"), [{ do: "brightness-toggle" }])
 })
 test("timeout closes without a change", () => {
   for (const e of [{ ev: "timeout" }]) { const r = run(on("zoom"), push, turn(3), e); assert.equal(r.state.open, false); assert.equal(r.state.tool, "zoom"); assert.ok(!r.effects.some(x => x.do === "save")) }
@@ -83,7 +98,7 @@ test("hold does nothing in any state", () => {
   const hold = { ev: "hold" }
   for (const s of [on("volume"), run(on("zoom"), push).state, run(on("select"), click).state]) assert.deepEqual(M.reduce(s, hold), { state: s, effects: [] })
 })
-test("a full press in the wheel chooses too", () => { const r = run(on("scroll"), push, turn(2), push); assert.equal(r.state.open, false); assert.equal(r.state.tool, "zoom") })
+test("a full press in the wheel chooses too", () => { const r = run(on("scroll"), push, turn(2), push); assert.equal(r.state.open, false); assert.equal(r.state.tool, "select") })
 test("undo is allowed only when the window is known and not a terminal", () => {
   assert.ok(M.undoAllowed({ address: "0x1", class: "gimp", tags: [] }))
   for (const w of [null, {}, { address: "0x1", class: "foot", tags: ["terminal*"] }, { address: "0x1", class: "x", tags: ["terminal"] }, { address: "0x1", class: "Alacritty" }]) assert.ok(!M.undoAllowed(w), JSON.stringify(w))

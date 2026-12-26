@@ -84,6 +84,7 @@ class OutputTest(unittest.TestCase):
 
     def test_top_is_ctrl_home_and_jump_is_one_long_scroll(self):
         self.o.key("top"); self.assertEqual(self.w[1], ((KEY, dial.HOME, 1),)); self.w.clear()
+        self.o.key("save"); self.assertEqual(self.w[1], ((KEY, dial.S, 1),)); self.w.clear()
         self.o.jump(1500); self.assertEqual(self.w, [((REL, WHEEL, -1500), (REL, WHEEL_HI, -180000))])
 
     def test_unknown_key_sends_nothing(self):

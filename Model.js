@@ -1,7 +1,7 @@
 // Pure state for the Dial: events in, new state and effects out. No QML here,
 // so tests can run it under node.
 
-var TOOLS = ["scroll", "select", "zoom", "volume", "brightness", "undo", "windows", "media"]
+var TOOLS = ["scroll", "select", "zoom", "volume", "brightness", "undo", "media", "windows"]
 // Steps per turn. Only coarse steps, where each one does one thing, can be felt.
 var SMOOTH_STEPS = 360
 var FINE_STEPS = 36
@@ -13,8 +13,10 @@ var LEVEL_STEP = 2
 // Used as well as Hyprland's "terminal" tag, in case tags are missing.
 var TERMINAL_CLASS = /foot|alacritty|kitty|ghostty|wezterm|terminal|konsole|xterm|tmux/i
 
-function initial(tool) {
-  return { tool: TOOLS.indexOf(tool) >= 0 ? tool : TOOLS[0], open: false, index: 0, selecting: false, connected: false, locked: false }
+function initial(tool, previous) {
+  if (TOOLS.indexOf(tool) < 0) tool = "scroll"
+  if (TOOLS.indexOf(previous) < 0 || previous === tool) previous = tool === "scroll" ? "windows" : "scroll"
+  return { tool: tool, previous: previous, open: false, index: 0, selecting: false, connected: false, locked: false }
 }
 
 function stepsFor(state) {
@@ -50,6 +52,8 @@ function turnEffects(state, d) {
 function clickEffects(state, count) {
   switch (state.tool) {
   case "scroll": return count === 2 ? [{ "do": "jump" }] : []
+  case "brightness": return count === 2 ? [{ "do": "brightness-toggle" }] : []
+  case "undo": return count === 2 ? [{ "do": "save-file" }] : []
   case "zoom": return [{ "do": "send", msg: { cmd: "key", name: "zoom-reset" } }]
   case "volume": return [{ "do": "mute" }]
   case "windows": return [{ "do": "maximise" }]
@@ -100,15 +104,19 @@ function reduce(before, event) {
   case "push":
     if (s.open) {
       s.open = false
-      s.tool = TOOLS[s.index]
-      effects.push({ "do": "save", tool: s.tool })
+      if (TOOLS[s.index] !== s.tool) {
+        s.previous = s.tool
+        s.tool = TOOLS[s.index]
+      }
+      effects.push({ "do": "save", tool: s.tool, previous: s.previous })
     } else if (event.ev === "push") {
       if (s.selecting) {
         s.selecting = false
         effects.push(send("select-cancel"))
       } else if (!s.locked) {
+        // Start on the previous tool, so pressing again at once switches back.
         s.open = true
-        s.index = TOOLS.indexOf(s.tool)
+        s.index = TOOLS.indexOf(s.previous)
       }
     } else if (allowed && s.tool === "select") {
       effects.push(send(s.selecting ? "select-finish" : "select-start"))

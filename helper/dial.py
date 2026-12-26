@@ -17,7 +17,7 @@ import time
 SYN, KEY, REL = 0, 1, 2
 REL_X, REL_Y, REL_DIAL, WHEEL, WHEEL_HI = 0, 1, 7, 8, 11
 LEFT, BTN_0 = 0x110, 0x100
-CTRL, SHIFT, Z, ZERO, HOME = 29, 42, 44, 11, 102
+CTRL, SHIFT, Z, ZERO, HOME, S = 29, 42, 44, 11, 102, 31
 EVENT = struct.Struct("llHHi")
 
 # The Dial does not report how far it is pressed, so a press is judged when it
@@ -32,7 +32,8 @@ MAX_STEP = 400
 JUMP_NOTCHES = 1500  # past the end of a 10,000 line scrollback
 NOTCH = 120  # one wheel notch in the kernel's fine scroll units
 NOTCHES_PER_TURN = 36
-COMBOS = {"undo": (CTRL, Z), "redo": (CTRL, SHIFT, Z), "zoom-reset": (CTRL, ZERO), "top": (CTRL, HOME)}
+COMBOS = {"undo": (CTRL, Z), "redo": (CTRL, SHIFT, Z), "zoom-reset": (CTRL, ZERO), "top": (CTRL, HOME),
+          "save": (CTRL, S)}
 NUMBER_COMMANDS = ("steps", "ticks", "scroll", "zoom", "select-scroll")
 PLAIN_COMMANDS = ("bottom", "select-start", "select-finish", "select-cancel")
 
@@ -276,7 +277,7 @@ def open_uinput():
     fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK | os.O_CLOEXEC)
     for kind in (KEY, REL):
         fcntl.ioctl(fd, UI_SET_EVBIT, kind)
-    for code in (LEFT, CTRL, SHIFT, Z, ZERO, HOME):
+    for code in (LEFT, CTRL, SHIFT, Z, ZERO, HOME, S):
         fcntl.ioctl(fd, UI_SET_KEYBIT, code)
     for code in (REL_X, REL_Y, WHEEL, WHEEL_HI):
         fcntl.ioctl(fd, UI_SET_RELBIT, code)

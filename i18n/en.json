@@ -11,6 +11,7 @@
   "copied": { "one": "Copied %1 line", "other": "Copied %1 lines" },
   "empty": "Nothing selected",
   "undo.terminal": "Undo is off in terminals",
+  "save.terminal": "Save is off in terminals",
   "denied.title": "Surface Dial needs permission",
   "denied.dial": "Run setup.sh in the Dial plugin folder to allow access.",
   "denied.uinput": "The Dial cannot send input. Run setup.sh in the Dial plugin folder for details.",
