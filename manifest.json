@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "esemczak.dial",
+  "name": "Dial",
+  "version": "0.1.0",
+  "author": "esemczak",
+  "license": "MIT",
+  "description": "Radial menu and tools for the Microsoft Surface Dial",
+  "kinds": ["service"],
+  "entryPoints": { "service": "Service.qml" },
+  "keepLoaded": true
+}

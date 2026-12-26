@@ -1,0 +1,5 @@
+# Let the logged-in user read the Surface Dial, and nothing else.
+ACTION=="remove", GOTO="surface_dial_end"
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Surface Dial*", TAG+="uaccess"
+SUBSYSTEM=="hidraw", ATTRS{uevent}=="*HID_NAME=Surface Dial*", TAG+="uaccess"
+LABEL="surface_dial_end"
