@@ -105,15 +105,17 @@ Item {
     case "undo": windows.ask({ undo: effect.n }); break
     case "save": saved.setText(JSON.stringify({ tool: effect.tool }) + "\n"); break
     case "notice":
-      root.notice(effect.key === "copied"
-        ? strings.tn("copied", effect.n).arg(Commons.I18n.formatNumber(effect.n))
-        : strings.t(effect.key))
+      if (effect.key === "copied")
+        root.notice("\u{F018F}", strings.tn("copied", effect.n).arg(Commons.I18n.formatNumber(effect.n)))
+      else
+        root.notice("\u{F05E7}", strings.t(effect.key))
       break
     }
   }
 
-  function notice(text) {
-    Quickshell.execDetached(["omarchy-osd", "-m", text])
+  // Always pass an icon: without one the display falls back to a muted speaker.
+  function notice(icon, text) {
+    Quickshell.execDetached(["omarchy-osd", "-i", icon, "-m", text])
   }
 
   property var notified: ({})
@@ -164,7 +166,7 @@ Item {
           for (var i = 0; i < Math.min(5, Math.abs(request.undo)); i++)
             root.perform({ "do": "send", msg: { cmd: "key", name: request.undo < 0 ? "undo" : "redo" } })
         } else if (active && active.address) {
-          root.notice(strings.t("undo.terminal"))
+          root.notice("\u{F054D}", strings.t("undo.terminal"))
         }
       }
       if (queued) { var again = queued; queued = null; Qt.callLater(function() { windows.ask(again) }) }
