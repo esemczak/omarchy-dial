@@ -7,7 +7,7 @@
   "tool.undo": "Undo / Redo",
   "tool.windows": "Windows",
   "tool.media": "Media",
-  "selecting": "Selecting… click to copy, double-click to cancel",
+  "selecting": "Selecting… click to copy, press fully to cancel",
   "copied": { "one": "Copied %1 line", "other": "Copied %1 lines" },
   "empty": "Nothing selected",
   "undo.terminal": "Undo is off in terminals",

@@ -86,20 +86,20 @@ It has failed, even if it works, if it:
 
 ### Controls (decided)
 
-| State | Turn | Click | Double-click |
+| State | Turn | Light press | Full press |
 |---|---|---|---|
 | Wheel closed | use the current tool | the tool's click action | open the wheel |
 | Wheel open | move the highlight, one haptic tick per tool | choose and close | same as click |
 | Selecting | scroll and grow or shrink the selection | finish and copy | cancel (call) |
 
-Holding does nothing for now (decided). The Dial has two steps that can be felt,
-but in three recordings it reported one button and nothing that separates them,
-so a light hold and a full press cannot be told apart.
+The wheel opens only on a full press, pushed through to the Dial's second step.
+A light press, however long, never opens it, and holding does nothing for now
+(decided). The Dial reports one button and no depth, so a press is judged by its
+length when it ends: under 0.3 s is light, 0.3 to 1 s is full, longer is a hold.
+In recordings light presses took 0.14-0.23 s and full ones 0.39-0.78 s. A light
+press of 0.3 to 1 s is therefore still mistaken for a full one.
 
-Calls: two clicks are a double-click when the second starts within 300 ms of the
-first ending. A press of 1 second or longer is a hold. The Dial buzzes when a
-double-click registers. Single clicks therefore act 300 ms late, except in the
-open wheel. The
+Calls: the Dial buzzes when a full press registers. The
 wheel closes with no change after 5 seconds without input. It opens with the
 current tool highlighted. The last tool is remembered across restarts; the
 first-run tool is Scroll.
@@ -166,7 +166,7 @@ Calls:
 3. Move the pointer to the end and click: the selection finishes and its text
    goes to the normal clipboard, with a brief confirmation.
 
-Double-clicking cancels: the selection ends and the clipboard is untouched.
+A full press cancels: the selection ends and the clipboard is untouched.
 
 How: a virtual pointer holds the left button while wheel steps are sent. In
 foot, scrolling keeps a selection but extends it only when the pointer enters a
